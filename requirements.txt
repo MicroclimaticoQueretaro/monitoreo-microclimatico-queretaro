@@ -8,3 +8,7 @@ sqlalchemy>=2.0
 psycopg[binary]>=3.2
 # Lectura de credenciales desde el archivo .env
 python-dotenv>=1.0
+# Análisis (PCA, K-Means), gráficas y archivos de Excel
+scikit-learn>=1.5
+matplotlib>=3.9
+openpyxl>=3.1

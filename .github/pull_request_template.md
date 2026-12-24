@@ -10,5 +10,5 @@
 
 ## Checklist
 - [ ] Solo incluye archivos de esta funcionalidad
-- [ ] Las pruebas 🧪 de esta fase pasaron
+- [ ] Las pruebas pasaron
 - [ ] El README fue actualizado (si aplica)

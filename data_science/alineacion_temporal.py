@@ -2,7 +2,7 @@ import pandas as pd
 import numpy as np
 
 def alinear_temporal_espacial(ruta_iot, ruta_satelite_tratado, ruta_salida_unificado):
-    print("🔄 Iniciando la alineación temporal y espacial entre IoT y Satélite...")
+    print("Iniciando la alineación temporal y espacial entre IoT y Satélite...")
     
     # 1. Cargar los datos limpios de ambas fuentes
     # Datos de los sensores físicos (ESP32 en la calle)
@@ -39,8 +39,8 @@ def alinear_temporal_espacial(ruta_iot, ruta_satelite_tratado, ruta_salida_unifi
     
     # 6. Guardar la tabla unificada resultante en un nuevo archivo CSV
     df_unificado.to_csv(ruta_salida_unificado, index=False)
-    print(f"✅ ¡Alineación completada con éxito! Archivo unificado guardado en: {ruta_salida_unificado}")
-    print(f"📊 Total de registros cruzados: {len(df_unificado)}")
+    print(f"¡Alineación completada con éxito! Archivo unificado guardado en: {ruta_salida_unificado}")
+    print(f"Total de registros cruzados: {len(df_unificado)}")
     
     return df_unificado
 

@@ -95,7 +95,7 @@ constexpr bool ENVIAR_A_API = false;
 
 En VS Code, abrir el archivo `monitoreo-microclimatico-queretaro.code-workspace` de la raíz
 (**File → Open Workspace from File**) para que PlatformIO reconozca el firmware, y usar la barra inferior:
-**✓ Build** → **→ Upload** → **🔌 Serial Monitor**.
+**Build** → **Upload** → **Serial Monitor**.
 
 ## Salida esperada en el Monitor Serial
 

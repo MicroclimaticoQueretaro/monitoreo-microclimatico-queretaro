@@ -242,3 +242,7 @@ venv/
 __pycache__/
 .vscode/
 .DS_Store
+
+# --- ARCHIVOS LOCALES (no forman parte del código) ---
+docs/presentacion/
+data_science/entregable/
