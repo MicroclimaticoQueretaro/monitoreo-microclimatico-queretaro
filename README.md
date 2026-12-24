@@ -1,138 +1,125 @@
 # Monitoreo Microclimático de Querétaro
 
-> Estación meteorológica IoT de bajo costo que mide, en tiempo real, el microclima del centro histórico de Querétaro y lo compara con 3 años de datos de reanálisis climático (ERA5) para detectar el efecto de **isla de calor urbana**.
+![Estado](https://img.shields.io/badge/estado-concluido-brightgreen)
+![Licencia](https://img.shields.io/badge/licencia-MIT-blue)
 
-![Estado](https://img.shields.io/badge/estado-en%20desarrollo-yellow)
-![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-TimescaleDB-4169E1?logo=postgresql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![ESP32](https://img.shields.io/badge/Hardware-ESP32-E7352C?logo=espressif&logoColor=white)
-![Licencia](https://img.shields.io/badge/licencia-MIT-green)
+Estación meteorológica de bajo costo instalada en el Centro Histórico de Querétaro. Mide el clima de la calle minuto a minuto y lo compara con los datos de la región para estudiar la **isla de calor urbana**.
 
----
+**[Ver el sitio en línea](https://microclima-dashboard.onrender.com)** (los datos pueden tardar cerca de un minuto en aparecer si el servidor estaba inactivo).
 
-## El problema
+## ¿Por qué lo hicimos?
 
-Los datos climáticos regionales (satélites y modelos de reanálisis) representan áreas de decenas de kilómetros. Dentro de una ciudad, el asfalto, los edificios y la falta de vegetación pueden calentar el aire varios grados por encima de lo que esos modelos indican. **¿Cuánto más caliente está realmente el centro de Querétaro?**
+Cuando consultamos la temperatura de una ciudad, casi siempre vemos el dato de un modelo que promedia varios kilómetros. Ese número no sabe si estamos bajo un árbol o en una calle de piedra a las tres de la tarde.
 
-## La solución
+Quisimos responder una pregunta concreta: **¿cuántos grados más caliente está el centro de Querétaro que su entorno?** Para eso construimos la estación, el servidor que guarda los datos y el sitio donde se pueden consultar.
 
-Un sistema de tres capas:
+El proyecto comenzó en la materia de IoT del TecNM, campus Querétaro, y se presentó el 4 de diciembre de 2026 en el cierre de actividades del Programa PILA.
 
-1. **Hardware** — un ESP32 con sensores de temperatura, humedad, presión y luz instalado en el centro de la ciudad.
-2. **API** — recibe las lecturas por WiFi, las valida y las guarda en una base de datos de series de tiempo.
-3. **Web** — un dashboard que compara, hora por hora, la medición real de la calle con el histórico regional.
+## Cómo funciona
 
 ```mermaid
 flowchart LR
-    A["ESP32<br/>DHT11 · BME280 · GY-302"] -- "JSON por HTTPS" --> B["API<br/>FastAPI"]
-    B --> C[("PostgreSQL<br/>TimescaleDB")]
-    D["Histórico ERA5<br/>2023–2025"] -- "ETL en Python" --> C
-    C --> B
-    B --> E["Dashboard web<br/>React"]
+    A["Estación ESP32<br/>BME280, DHT11, BH1750"] -- "lecturas (HTTPS)" --> B["API<br/>FastAPI"]
+    B <--> C[("PostgreSQL")]
+    D["Histórico ERA5<br/>2023-2025"] --> C
+    E["Modelo regional<br/>Open-Meteo"] --> B
+    B --> F["Sitio web<br/>React"]
+    B <-- "órdenes y estado (MQTT)" --> A
 ```
 
-## Metodología de comparación
+1. El ESP32 toma una muestra cada 5 segundos y envía el promedio de cada minuto. Si se cae el WiFi, guarda hasta una hora de lecturas y las envía al reconectarse.
+2. La API verifica el token de la estación, rechaza valores físicamente imposibles y guarda la lectura.
+3. El sitio muestra las mediciones junto con dos referencias. Desde un panel de administración también se puede activar o detener la estación a distancia.
 
-| Comparación | Pregunta que responde |
+Las dos referencias responden preguntas distintas:
+
+| Referencia | Pregunta |
 |---|---|
-| **Sensor vs. climatología** (promedio de 3 años para el mismo mes y hora) | ¿Hoy está más caliente de lo normal para esta época? |
-| **Sensor vs. modelo en el mismo instante** (Open-Meteo, ajustado a la altitud de la estación) | ¿Cuántos grados más caliente está la calle que la región en este momento? (**brecha térmica**, indicador de isla de calor) |
+| Modelo de Open-Meteo para la misma hora | ¿La calle está más caliente que la región en este momento? (**brecha térmica**) |
+| Promedio ERA5-Land 2023-2025 del mismo mes y hora | ¿Hace más calor de lo normal para esta época? (**anomalía**) |
 
-Además, la presión de la estación se reduce al nivel del mar para poder compararla con el modelo, y la radiación solar se **estima** a partir de la iluminancia (lux ÷ 120), indicando siempre que es una aproximación. Detalles en [api/README.md](api/README.md).
+## Resultados
 
-## Hardware
+Para la presentación final analizamos 996 lecturas tomadas en 5 días, unas 16.6 horas de medición no continua:
 
-| Componente | Variable | Precisión aproximada |
-|---|---|---|
-| ESP32 | Microcontrolador con WiFi | — |
-| DHT11 | Temperatura / humedad relativa | ±2 °C / ±5 % HR |
-| BME280 / BMP280 | Presión, temperatura de referencia (y humedad si es BME280) | ±1 hPa / ±1 °C / ±3 % HR |
-| GY-302 (BH1750) | Iluminancia (lux) | — |
+| Momento del día | Brecha térmica |
+|---|---|
+| Tarde (14 h a 17 h) | +2 a +5 °C |
+| Madrugada (0 h a 6 h) | +8 a +9 °C |
 
->  **Limitaciones conocidas:** la precisión del DHT11 (±2 °C) es del mismo orden que el efecto que se quiere medir, por eso se reporta siempre la incertidumbre y se usa la temperatura del BME280 como referencia cruzada. El BH1750 mide luz visible en lux, no radiación solar en W/m²; la conversión (~lux ÷ 120) es una aproximación válida solo para luz solar directa.
+El ciclo, menor por la tarde y mayor de madrugada, es el que se espera de una isla de calor. La magnitud, en cambio, **no se debe leer como el efecto de la ciudad por sí solo**. La estación estaba en una caja cerrada, junto a una ventana de vidrio, y el edificio conserva calor durante la noche. Los propios sensores lo delataron: la humedad se mantuvo entre 40 y 50 % mientras la región llegaba a 79 %.
+
+El sistema funcionó de extremo a extremo; para medir la isla de calor con precisión hace falta una instalación al aire libre.
+
+## Tecnologías
+
+| Parte | Herramientas |
+|---|---|
+| Estación | ESP32, C++ (PlatformIO), BME280, DHT11, BH1750, LCD 16x2 |
+| API | Python, FastAPI, Pydantic, pytest |
+| Datos | PostgreSQL, pandas, ERA5-Land, Open-Meteo |
+| Sitio web | React, Vite, Recharts |
+| Infraestructura | Docker, Render, Neon, EMQX Cloud (MQTT) |
+
+## Ejecutarlo en local
+
+Se necesita Python 3.12 o superior, Docker Desktop y Git.
+
+```bash
+git clone https://github.com/marialuisaas/monitoreo-microclimatico-queretaro.git
+cd monitoreo-microclimatico-queretaro
+
+# Variables de entorno: editar .env con contraseñas propias
+cp .env.example .env
+
+# Base de datos, API y sitio web
+docker compose up -d --build
+```
+
+- Sitio web: http://localhost:5173
+- Documentación de la API: http://localhost:8000/docs
+
+Para cargar también el histórico se necesita el archivo `data/Datos_Climaticos_Completos.csv`, que no está en el repositorio por su tamaño:
+
+```bash
+python -m venv .venv
+source .venv/Scripts/activate      # Linux o macOS: source .venv/bin/activate
+pip install -r requirements.txt
+
+python data_science/etl_satelite.py
+python data_science/corregir_humedad_era5.py
+python data_science/cargar_bd.py
+```
 
 ## Estructura del repositorio
 
 ```
-├── data/                    # Datos crudos (no se suben a GitHub)
-├── data_science/
-│   ├── etl_satelite.py          # Limpieza y estandarización del histórico ERA5
-│   ├── corregir_humedad_era5.py # Reemplaza la humedad por humedad relativa de ERA5
-│   ├── cargar_bd.py             # Carga el histórico en PostgreSQL y calcula la climatología
-│   ├── eda_historico.py         # Análisis exploratorio y umbrales
-│   └── alineacion_temporal.py   # Cruce sensor vs. histórico
-├── api/                     # API REST (FastAPI) — ver api/README.md
-├── web/                     # Dashboard React + Vite — ver web/README.md
-├── db/init/                 # Esquema SQL: estaciones, lecturas, histórico y climatología
-├── iot/firmware/            # Firmware del ESP32 (PlatformIO) — ver iot/firmware/README.md
-├── docs/                    # Diagramas y fotos del hardware
-├── docker-compose.yml       # Base de datos (y próximamente la API)
-├── .env.example             # Plantilla de variables de entorno
-└── requirements.txt
+├── api/             API REST y pruebas automáticas
+├── data_science/    Limpieza, carga, análisis y exportación de datos
+├── db/init/         Esquema de la base de datos
+├── docs/            Guías de despliegue y de trabajo en equipo
+├── iot/firmware/    Programa del ESP32
+└── web/             Sitio web
 ```
 
-## Cómo ejecutarlo
+Más detalles en la documentación de cada parte: [API](api/README.md), [firmware y conexiones](iot/firmware/README.md), [sitio web](web/README.md) y [despliegue en la nube](docs/despliegue.md).
 
-**Requisitos:** Python 3.12+, Docker Desktop y Git.
+## Qué mejoraríamos
 
-```bash
-# 1. Clonar el repositorio
-git clone https://github.com/marialuisaas/monitoreo-microclimatico-queretaro.git
-cd monitoreo-microclimatico-queretaro
-
-# 2. Crear el entorno virtual e instalar dependencias
-python -m venv .venv
-source .venv/Scripts/activate      # Windows (Git Bash). En Linux/Mac: source .venv/bin/activate
-pip install -r requirements.txt
-
-# 3. Configurar las variables de entorno
-cp .env.example .env               # y editar .env con contraseñas propias
-
-# 4. Levantar la base de datos y la API
-docker compose up -d --build
-
-# 5. Procesar el histórico (requiere data/Datos_Climaticos_Completos.csv)
-python data_science/etl_satelite.py
-python data_science/corregir_humedad_era5.py
-python data_science/cargar_bd.py       # carga el histórico y genera la climatología
-python data_science/eda_historico.py
-```
-
-- **Dashboard:** http://localhost:5173
-- **API (documentación interactiva):** http://localhost:8000/docs
-
-☁️ Para publicarlo en internet (Neon + Render), ver la [guía de despliegue](docs/despliegue.md).
-
-Para el día a día del equipo (Git, Docker, venv, pruebas), ver la [guía de flujo de trabajo](docs/flujo-de-trabajo.md).
-
-## Hoja de ruta
-
-- [x] Estructura del repositorio y políticas de seguridad
-- [x] ETL del histórico ERA5 (26 304 registros horarios, 2023–2025)
-- [x] Corrección de la humedad relativa con datos ERA5
-- [x] Esquema de base de datos con validaciones físicas
-- [x] Climatología mensual-horaria y carga a PostgreSQL
-- [x] API REST con FastAPI: autenticación por token, validación y comparación con la climatología
-- [x] Firmware del ESP32 enviando datos a la API, con pantalla LCD
-- [x] Anomalía térmica respecto a la climatología
-- [x] Brecha térmica respecto al modelo en tiempo real (Open-Meteo), presión a nivel del mar y radiación estimada
-- [x] Dashboard web en React (Vite + Recharts)
-- [x] Despliegue en la nube (Neon + Render) con HTTPS de punta a punta
-- [ ] Integración continua (GitHub Actions)
-
-## Fuentes de datos
-
-- **ERA5 / ERA5-Land** — reanálisis climático del programa Copernicus (ECMWF), obtenido vía [Open-Meteo](https://open-meteo.com/) (uso no comercial).
+- Colocar la estación en un abrigo ventilado, al aire libre y a la sombra.
+- Usar un sensor de temperatura más preciso, como el SHT45.
+- Agregar una estación de referencia en un parque o en la periferia, y después más puntos en el centro.
+- Medir durante semanas seguidas.
+- Ejecutar las pruebas automáticamente con GitHub Actions.
 
 ## Equipo
 
-| Nombre | Rol |
-|---|---|
-| Maria Luísa | Ciencia de datos · Big Data · IoT |
-| Alexa | Ciencia de datos · Big Data · IoT |
-| Kevin | Ciencia de datos · Big Data · IoT |
+- **Maria Luisa Alves Silva** ([@marialuisaas](https://github.com/marialuisaas)), Universidad Estatal de Minas Gerais, Brasil
+- **Alexa Benítez Rivera**, TecNM campus Querétaro
+- **Kevin Ailton Garzón Castro**, TecNM campus Querétaro
 
-## Licencia
+## Datos y licencia
 
-Distribuido bajo la licencia MIT. Ver [LICENSE](LICENSE).
+El histórico proviene de ERA5 y ERA5-Land (Copernicus / ECMWF), consultado a través de [Open-Meteo](https://open-meteo.com/), que también proporciona el modelo regional.
+
+El código se distribuye bajo la [licencia MIT](LICENSE).

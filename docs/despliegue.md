@@ -1,4 +1,4 @@
-# ☁️ Despliegue en la nube
+# Despliegue en la nube
 
 Guía paso a paso para publicar el proyecto en internet con servicios **gratuitos**.
 
@@ -19,7 +19,7 @@ Navegador --> Dashboard (Render) --HTTPS (consulta la API / panel Admin)
 
 > **Seguridad:** la cadena de conexión de Neon (`DATABASE_URL`), las contraseñas de EMQX y la del
 > administrador son secretas. Solo se guardan en las variables de entorno de Render, en tu terminal
-> y en `secretos.h` (ignorado por Git). **Nunca** en archivos del repositorio ni en el chat.
+> y en `secretos.h` (ignorado por Git). **Nunca** en archivos del repositorio.
 
 ---
 
@@ -50,7 +50,7 @@ docker run --rm -i postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 < db/init
 docker run --rm -i postgres:16 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 < db/init/03_admin.sql
 ```
 
-✅ Esperado: varios `CREATE TABLE`, `DO`, `CREATE INDEX` y un `INSERT 0 1` (la estación).
+Esperado: varios `CREATE TABLE`, `DO`, `CREATE INDEX` y un `INSERT 0 1` (la estación).
 Los tres archivos se pueden volver a ejecutar sin problema (no borran datos).
 
 > Verificar que `01_esquema.sql` tenga las **coordenadas y altitud reales** de la estación.
@@ -66,9 +66,9 @@ python -m scripts.crear_admin malu                   # usuario del panel Admin (
 cd ..
 ```
 
-✅ `cargar_bd.py` debe mostrar **26 304 registros** y **288 combinaciones mes-hora**.
-📋 Guardar el token en un lugar seguro: se usa en el paso 6.
-🔐 La contraseña del administrador debe tener al menos 10 caracteres. No se muestra al escribirla
+`cargar_bd.py` debe mostrar **26 304 registros** y **288 combinaciones mes-hora**.
+Guardar el token en un lugar seguro: se usa en el paso 6.
+La contraseña del administrador debe tener al menos 10 caracteres. No se muestra al escribirla
 (es normal). Si se ejecuta otra vez con el mismo usuario, cambia la contraseña y cierra sus sesiones.
 
 ### (Opcional) Copiar las lecturas reales que ya tienes en local
@@ -151,7 +151,7 @@ constexpr char API_TOKEN[] = "token creado en el paso 3";
 **Upload** y abrir el Monitor Serial. La conexión usa **HTTPS con verificación de certificado**
 (`include/certificados.h`).
 
-✅ Esperado en ~1 minuto: `registrada (201)`. Si la API estaba dormida, las primeras lecturas
+Esperado en ~1 minuto: `registrada (201)`. Si la API estaba dormida, las primeras lecturas
 pueden fallar por tiempo de espera: quedan en la cola y se envían solas al despertar.
 
 Con MQTT configurado, la estación arranca **en espera** (la pantalla dice `En espera`).

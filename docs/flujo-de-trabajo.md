@@ -1,4 +1,4 @@
-# 🧭 Flujo de trabajo diario
+# Flujo de trabajo diario
 
 Guía rápida con los comandos del proyecto **en el orden en que se ejecutan**.
 Todos los comandos se ejecutan en la terminal **Bash** de VS Code, desde la carpeta raíz del repositorio.
@@ -10,10 +10,10 @@ Todos los comandos se ejecutan en la terminal **Bash** de VS Code, desde la carp
 
 ---
 
-## ☀️ Al empezar el día
+## Al empezar el día
 
 ### 1. Abrir Docker Desktop
-Abrirlo **antes** que VS Code y esperar a que la ballena 🐳 deje de parpadear.
+Abrirlo **antes** que VS Code y esperar a que el ícono de la ballena deje de parpadear.
 
 ### 2. Abrir VS Code en la carpeta del proyecto
 Abrir una terminal Bash con `` Ctrl + ` ``.
@@ -42,14 +42,14 @@ git checkout -b feat/nombre-nuevo
 source .venv/Scripts/activate      # Windows (Git Bash)
 # source .venv/bin/activate        # Linux / macOS
 ```
-✅ Debe aparecer `(.venv)` al inicio de la línea.
+Debe aparecer `(.venv)` al inicio de la línea.
 
 ### 5. Encender la base de datos y la API
 ```bash
 docker compose up -d
 docker compose ps
 ```
-✅ `microclima_db` y `microclima_api` deben aparecer como **`(healthy)`**.
+`microclima_db` y `microclima_api` deben aparecer como **`(healthy)`**.
 ⏳ Si dice `(health: starting)`, esperar 30 segundos y repetir `docker compose ps`.
 
 ### 6. (Opcional) Verificar que todo responde
@@ -58,7 +58,7 @@ docker compose ps
 
 ---
 
-## 🛠️ Durante el trabajo
+## Durante el trabajo
 
 | Situación | Comando |
 |---|---|
@@ -69,11 +69,11 @@ docker compose ps
 
 ---
 
-## 📡 Probar con el ESP32
+## Probar con el ESP32
 
 La API está cerrada a la red por defecto. Para que el ESP32 envíe datos:
 
-1. **Docker Desktop** abierto (ballena 🐳 quieta).
+1. **Docker Desktop** abierto (ícono de la ballena quieto).
 2. En el `.env`, abrir la API a la red local:
    ```
    API_HOST_BIND=0.0.0.0
@@ -100,7 +100,7 @@ La API está cerrada a la red por defecto. Para que el ESP32 envíe datos:
 
 ---
 
-## 🌙 Al terminar el día
+## Al terminar el día
 
 ```bash
 git status                       # revisar: el archivo .env NUNCA debe aparecer
@@ -122,7 +122,7 @@ deactivate                       # opcional: sale del entorno virtual
 
 ---
 
-## 🔀 Al terminar una funcionalidad (Pull Request)
+## Al terminar una funcionalidad (Pull Request)
 
 1. `git push` de la rama.
 2. En GitHub: **Compare & pull request** → completar la plantilla.
@@ -138,13 +138,13 @@ git pull
 
 ---
 
-## ⚠️ Situaciones especiales
+## Situaciones especiales
 
 | Situación | Qué hacer |
 |---|---|
 | Alguien cambió un `requirements.txt` | `pip install -r requirements.txt -r api/requirements-dev.txt` |
 | Alguien cambió el código de `api/` | `docker compose up -d --build` |
-| Alguien cambió `db/init/01_esquema.sql` | `docker compose down -v` → `docker compose up -d` → `python data_science/cargar_bd.py` ⚠️ **borra la base** |
+| Alguien cambió `db/init/01_esquema.sql` | `docker compose down -v` → `docker compose up -d` → `python data_science/cargar_bd.py` (**borra la base**) |
 | La API no responde | `docker compose logs api` para ver el error |
 | Necesito un token nuevo para el ESP32 | `cd api && python -m scripts.crear_token QRO-CENTRO-01 && cd ..` (el anterior deja de funcionar) |
 
@@ -153,7 +153,7 @@ git pull
 
 ---
 
-## 💡 Consejos
+## Consejos
 
 - **Docker se enciende solo:** el `docker-compose.yml` tiene `restart: unless-stopped`, así que al abrir Docker Desktop los contenedores vuelven a encenderse (salvo que se hayan detenido con `stop`).
 - **venv automático en VS Code:** `Ctrl + Shift + P` → **Python: Select Interpreter** → elegir el que tiene `.venv` en la ruta. Desde entonces, cada terminal nueva se abre con el entorno activado.
