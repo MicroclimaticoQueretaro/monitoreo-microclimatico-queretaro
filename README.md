@@ -40,6 +40,8 @@ Las dos referencias responden preguntas distintas:
 
 ## Resultados
 
+### Brecha térmica
+
 Para la presentación final analizamos 996 lecturas tomadas en 5 días, unas 16.6 horas de medición no continua:
 
 | Momento del día | Brecha térmica |
@@ -51,13 +53,36 @@ El ciclo, menor por la tarde y mayor de madrugada, es el que se espera de una is
 
 El sistema funcionó de extremo a extremo; para medir la isla de calor con precisión hace falta una instalación al aire libre.
 
+### ¿Qué tipos de clima tiene Querétaro?
+
+Después de la presentación, Kevin agrupó las 26,304 horas del histórico según su temperatura, humedad, presión y radiación, con K-Means. Aparecieron cuatro perfiles:
+
+| Perfil | Horas | Temperatura media | Humedad media |
+|---|---|---|---|
+| Noche y madrugada, fresca y húmeda | 45.0 % | 14.4 °C | 84 % |
+| Tarde-noche, templada y seca | 22.8 % | 19.7 °C | 45 % |
+| Mediodía soleado y templado | 17.2 % | 22.4 °C | 43 % |
+| Tarde calurosa y muy seca | 15.0 % | 28.4 °C | 20 % |
+
+Para dibujarlos en un plano usamos PCA, que resume las cuatro variables en dos ejes y conserva el 87.8 % de la variación de los datos.
+
+![Horas del histórico agrupadas en cuatro perfiles climáticos](data_science/Grafica_PCA_KMeans_Queretaro.png)
+
+### La estación frente a lo normal para la época
+
+También comparó las lecturas de la estación, que para entonces ya eran 1,252, con el promedio histórico del mismo mes y hora. Sin contar los momentos de sol directo sobre el sensor, la estación marcó en promedio **3.6 °C más**. La diferencia casi desaparece hacia las 16 h y ronda los 6 °C durante la madrugada.
+
+![Temperatura de la estación y promedio histórico por hora del día](data_science/Grafica_Anomalia_ESP32_vs_Historico.png)
+
+Aquí vale la misma advertencia sobre la instalación. Además, son pocos días de medición y no hay lecturas entre las 6 y las 8 h.
+
 ## Tecnologías
 
 | Parte | Herramientas |
 |---|---|
 | Estación | ESP32, C++ (PlatformIO), BME280, DHT11, BH1750, LCD 16x2 |
 | API | Python, FastAPI, Pydantic, pytest |
-| Datos | PostgreSQL, pandas, ERA5-Land, Open-Meteo |
+| Datos | PostgreSQL, pandas, scikit-learn, Matplotlib |
 | Sitio web | React, Vite, Recharts |
 | Infraestructura | Docker, Render, Neon, EMQX Cloud (MQTT) |
 
@@ -89,6 +114,13 @@ pip install -r requirements.txt
 python data_science/etl_satelite.py
 python data_science/corregir_humedad_era5.py
 python data_science/cargar_bd.py
+```
+
+El análisis de perfiles usa los archivos de Excel que ya están en el repositorio, así que no necesita la base de datos:
+
+```bash
+cd data_science
+python analisis_pca_kmeans.py
 ```
 
 ## Estructura del repositorio
